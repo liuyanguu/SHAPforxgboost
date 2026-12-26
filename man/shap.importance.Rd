@@ -25,6 +25,6 @@ Variable importance as measured by mean absolute SHAP value.
 
 shap.importance(shap_long_iris)
 
-shap.importance(shap_long_iris, names_only = 1)
+shap.importance(shap_long_iris, names_only = TRUE)
 
 }

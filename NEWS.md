@@ -1,5 +1,8 @@
 # SHAPforxgboost 0.3.0
 
+* Render summary plots with mixed mathematical and text labels, including
+  the satellite data in the README. Bundle the five example figures.
+
 * Exclude tracking IDs from force plot clustering (#31, PR #43, Mark Colley).
   The returned ID and existing arguments are unchanged. Cluster membership,
   group numbers and row order may change. Identical profiles are treated as ties.

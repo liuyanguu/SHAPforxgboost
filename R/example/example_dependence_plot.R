@@ -40,8 +40,9 @@ data_int <- shap.prep.interaction(xgb_model = mod1, X_train = X_iris)
 shap_int <- predict(mod1, X_iris, predinteraction = TRUE)
 
 # Plot interaction effects (y-axis shows interaction values)
-shap.plot.dependence(data_long = shap_long_iris,
-                           data_int = shap_int_iris,
-                           x="Petal.Length",
-                           y = "Petal.Width",
-                           color_feature = "Petal.Width")
+long_iris <- shap.prep(xgb_model = mod1, X_train = X_iris)
+shap.plot.dependence(data_long = long_iris,
+                     data_int = data_int,
+                     x = "Petal.Length",
+                     y = "Petal.Width",
+                     color_feature = "Petal.Width")

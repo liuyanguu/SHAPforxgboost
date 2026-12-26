@@ -431,7 +431,7 @@ shap.plot.summary.wrap2 <- function(shap_score, X, top_n, dilute = FALSE){
 #'
 #' shap.importance(shap_long_iris)
 #'
-#' shap.importance(shap_long_iris, names_only = 1)
+#' shap.importance(shap_long_iris, names_only = TRUE)
 #'
 shap.importance <- function(data_long, names_only = FALSE, top_n = Inf) {
   out <- data_long[, list(mean_abs_shap = mean_value[1]), by = "variable"]
@@ -467,9 +467,12 @@ label.feature <- function(x, new_labels = get0("new_labels", envir = .GlobalEnv,
                 envir = environment())
     new_labels <- labels_within_package
   }
-  out <- as.character(x)
-  for (i in seq_along(out)) {
-    label <- new_labels[[out[i]]]
+  # A plotmath label can turn the result into an expression vector.
+  # Keep the original character keys separate for all subsequent lookups.
+  keys <- as.character(x)
+  out <- keys
+  for (i in seq_along(keys)) {
+    label <- new_labels[[keys[i]]]
     if (!is.null(label)) out[i] <- label
   }
   out

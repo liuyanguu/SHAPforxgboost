@@ -12,3 +12,4 @@ vignettes/basic_workflow_using_lightgbm.Rmd
 ^pkgdown$
 ^docs$
 ^doc$
+^tools/render-readme\.R$

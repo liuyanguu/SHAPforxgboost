@@ -12,15 +12,15 @@
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Basic Workflow">
 <meta name="description" content="This vignette describes the basic workflow of SHAPforxgboost.
 ">
 <meta property="og:description" content="This vignette describes the basic workflow of SHAPforxgboost.
 ">
-<meta property="og:image" content="/logo.png">
+<meta property="og:image" content="https://liuyanguu.github.io/SHAPforxgboost/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SHAPforxgboost</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,14 +67,14 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Basic Workflow</h1>
-            
-      
+
+
       <small class="dont-index">Source: <a href="https://github.com/liuyanguu/SHAPforxgboost/blob/HEAD/vignettes/basic_workflow.Rmd" class="external-link"><code>vignettes/basic_workflow.Rmd</code></a></small>
       <div class="d-none name"><code>basic_workflow.Rmd</code></div>
     </div>
 
-    
-    
+
+
 <div class="section level2">
 <h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
@@ -128,12 +128,12 @@ in just very few lines of code!</p>
 <span></span>
 <span><span class="co"># SHAP importance plot</span></span>
 <span><span class="fu"><a href="../reference/shap.plot.summary.html">shap.plot.summary</a></span><span class="op">(</span><span class="va">shap</span><span class="op">)</span></span></code></pre></div>
-<p><img src="basic_workflow_files/figure-html/unnamed-chunk-3-1.png" width="480"></p>
+<p><img src="basic_workflow_files/figure-html/unnamed-chunk-3-1.png" alt="" width="480"></p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="co"># Alternatively, mean absolute SHAP values</span></span>
 <span><span class="fu"><a href="../reference/shap.plot.summary.html">shap.plot.summary</a></span><span class="op">(</span><span class="va">shap</span>, kind <span class="op">=</span> <span class="st">"bar"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="basic_workflow_files/figure-html/unnamed-chunk-3-2.png" width="480"></p>
+<p><img src="basic_workflow_files/figure-html/unnamed-chunk-3-2.png" alt="" width="480"></p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="co"># Dependence plots in decreasing order of importance</span></span>
@@ -150,7 +150,7 @@ in just very few lines of code!</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p><img src="basic_workflow_files/figure-html/unnamed-chunk-3-3.png" width="480"><img src="basic_workflow_files/figure-html/unnamed-chunk-3-4.png" width="480"><img src="basic_workflow_files/figure-html/unnamed-chunk-3-5.png" width="480"><img src="basic_workflow_files/figure-html/unnamed-chunk-3-6.png" width="480"></p>
+<p><img src="basic_workflow_files/figure-html/unnamed-chunk-3-3.png" alt="" width="480"><img src="basic_workflow_files/figure-html/unnamed-chunk-3-4.png" alt="" width="480"><img src="basic_workflow_files/figure-html/unnamed-chunk-3-5.png" alt="" width="480"><img src="basic_workflow_files/figure-html/unnamed-chunk-3-6.png" alt="" width="480"></p>
 <p><em>Note: <code>print</code> is required only in the context of using
 <code>ggplot</code> in <code>rmarkdown</code> and for loop.</em></p>
 <p>This is just a teaser: <code>SHAPforxgboost</code> can do much more!
@@ -159,12 +159,12 @@ Check out the README for much more information.</p>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<div id="refs" class="references csl-bib-body hanging-indent" entry-spacing="0">
+<div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-chen2016" class="csl-entry">
 Chen, Tianqi, and Carlos Guestrin. 2016. <span>“<span>XGBoost</span>: A
-Scalable Tree Boosting System.”</span> In <em>Proceedings of the 22nd
-ACM SIGKDD International Conference on Knowledge Discovery and Data
-Mining</em>, 785–94. KDD ’16. New York, NY, USA: ACM.
+Scalable Tree Boosting System.”</span> <em>Proceedings of the 22nd ACM
+SIGKDD International Conference on Knowledge Discovery and Data
+Mining</em> (New York, NY, USA), KDD ’16, 785–94.
 </div>
 </div>
 </div>
