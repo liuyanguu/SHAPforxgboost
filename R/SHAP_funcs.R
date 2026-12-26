@@ -655,8 +655,12 @@ shap.prep.stack.data <- function(
     message("All the features will be used.\n")
   }
 
-  # sort by cluster
-  clusters <- hclust(dist(scale(shapobs)), method = cluster_method)
+  # sort by cluster (exclude internal tracking ID from clustering features)
+  shap_cols <- setdiff(names(shapobs), "ID")
+  clusters <- hclust(
+    dist(scale(shapobs[, shap_cols, with = FALSE])),
+    method = cluster_method
+  )
   # re-arrange the rows accroding to dendrogram
   shapobs$group <- cutree(clusters, n_groups)
   shapobs <- shapobs[, clusterid:= clusters$order][rank(clusterid),]
