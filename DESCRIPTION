@@ -39,7 +39,7 @@ Suggests:
     gridExtra (>= 2.3),
     here,
     parallel,
-    lightgbm (>= 2.1),
+    lightgbm (>= 4.0.0),
     testthat (>= 3.0.0)
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.0.0
