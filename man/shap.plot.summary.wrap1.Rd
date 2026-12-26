@@ -4,7 +4,7 @@
 \alias{shap.plot.summary.wrap1}
 \title{A wrapped function to make summary plot from model object and predictors}
 \usage{
-shap.plot.summary.wrap1(model, X, top_n, dilute = FALSE)
+shap.plot.summary.wrap1(model, X, top_n, dilute = FALSE, class_index = NULL)
 }
 \arguments{
 \item{model}{the model}
@@ -19,6 +19,9 @@ data. If dilute = TRUE or a number, will plot at most half points per
 feature, so the plotting won't be too slow. If you put dilute too high, at
 least 10 points per feature would be kept. If the dataset is too small
 after dilution, will just plot all the data}
+
+\item{class_index}{One-based output position for multiclass models.
+Required for multiple outputs. Leave as \code{NULL} for a single output.}
 }
 \description{
 \code{shap.plot.summary.wrap1} wraps up function \code{\link{shap.prep}} and

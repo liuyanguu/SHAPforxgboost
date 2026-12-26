@@ -44,6 +44,13 @@ how features contribute to individual predictions. The function:
 \item Assigns group labels for faceted plots
 }
 }
+\details{
+Clustering uses scaled SHAP values only. The tracking column \code{ID}
+is preserved in the result. Group labels and row order may differ from
+versions through 0.2.0. Match observations using \code{ID} within the
+same input. When all profiles are identical, every distance is zero and
+the requested groups reflect tie breaking.
+}
 \examples{
 # Example: SHAP force plots (stacked bar charts)
 # Shows contribution of each feature to individual predictions

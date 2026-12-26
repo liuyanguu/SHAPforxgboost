@@ -4,17 +4,20 @@
 \alias{label.feature}
 \title{Modify labels for features under plotting}
 \usage{
-label.feature(x)
+label.feature(
+  x,
+  new_labels = get0("new_labels", envir = .GlobalEnv, inherits = FALSE)
+)
 }
 \arguments{
-\item{x}{variable names}
+\item{x}{Feature names.}
+
+\item{new_labels}{Optional named list of replacement labels.}
 }
 \value{
-a character, e.g. "date", "Time Trend", etc.
+A vector of plot labels.
 }
 \description{
-\code{label.feature} helps to modify labels. If a list is created in the global
-environment named \strong{new_labels} (\code{!is.null(new_labels}), the plots will
-use that list to replace default list of labels
-\code{\link{labels_within_package}}.
+A named list called \code{new_labels} in the global environment overrides
+\code{\link{labels_within_package}}. Unmapped features keep their names.
 }

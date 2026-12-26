@@ -1,7 +1,7 @@
 Package: SHAPforxgboost
 Title: SHAP Plots for 'XGBoost'
-Version: 0.2.0
-Date: 2025-12-23
+Version: 0.3.0
+Date: 2026-12-26
 Authors@R: c(
     person(given = "Yang", family = "Liu", role = c("aut", "cre"), email = "lyhello@gmail.com",
            comment = c(ORCID = "0000-0001-6557-6439")),
@@ -40,6 +40,6 @@ Suggests:
     here,
     parallel,
     lightgbm (>= 2.1),
-    testthat
+    testthat (>= 3.0.0)
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
+Config/roxygen2/version: 8.0.0

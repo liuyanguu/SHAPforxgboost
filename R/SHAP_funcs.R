@@ -11,20 +11,25 @@
 
 #' Get SHAP scores from a trained XGBoost or LightGBM model
 #'
-#' \code{shap.values} returns a list of three objects from XGBoost or LightGBM
-#' model: 1. a dataset (data.table) of SHAP scores. It has the same dimension as
-#' the X_train); 2. the ranked variable vector by each variable's mean absolute
-#' SHAP value, it ranks the predictors by their importance in the model; and 3.
-#' The baseline value (intercept), which is stored in the last column of the
-#' SHAP contribution matrix (named "BIAS" in older xgboost versions or
-#' "(Intercept)" in newer versions). The rowsum of SHAP values including the
-#' baseline would equal to the predicted value (y_hat) generally speaking.
+#' Returns feature contributions, mean absolute contributions and a baseline
+#' for one model output. Add the baseline to each row sum to recover the raw
+#' model margin. For binary logistic models this is the log-odds of the
+#' encoded event. To identify that event, compare \code{plogis()} of the
+#' reconstructed margin with the named class probabilities from your workflow.
+#'
+#' For multiclass models, select one class per call in prediction order.
+#' For example, \code{shap.values(fit, X, class_index = 2L)} explains the
+#' second class's raw score. Class indices start at one, even if training
+#' labels start at zero.
 #'
 #' @param xgb_model an XGBoost or LightGBM model object
 #' @param X_train the data supplied to the `predict` function to get the
 #'   prediction. It should be a matrix. Notice that coercing the matrix to a
 #'   dense matrix by using `as.matrix` might lead to wrong behaviors in some
 #'   cases. See discussion in issues on this topic.
+#'
+#' @param class_index One-based output position for multiclass models.
+#'   Required for multiple outputs. Leave as \code{NULL} for a single output.
 #'
 #' @import data.table
 #' @import xgboost
@@ -35,27 +40,32 @@
 #' @return a list of three elements:
 #'   \item{shap_score}{A data.table of SHAP values (without the baseline column)}
 #'   \item{mean_shap_score}{Ranked features by mean absolute SHAP value}
-#'   \item{BIAS0}{The baseline/intercept value (from the '(Intercept)' column in xgboost 3.x)}
+#'   \item{BIAS0}{The selected output's baseline as a one-cell data.table.}
 #'
 #' @example R/example/example_fit_summary.R
 #'
-shap.values <- function(xgb_model,
-                        X_train){
+shap.values <- function(xgb_model, X_train, class_index = NULL) {
+  if ("finalModel" %in% names(xgb_model) && inherits(xgb_model$finalModel, "xgb.Booster")) {
+    xgb_model <- xgb_model$finalModel
+  }
 
-  if (inherits(xgb_model, "lgb.Booster")) {
+  lightgbm <- inherits(xgb_model, "lgb.Booster")
+  if (lightgbm || inherits(xgb_model, "xgboost")) {
+    # The high-level xgboost API can silently ignore predcontrib.
     shap_contrib <- predict(xgb_model, X_train, type = "contrib")
   } else if (inherits(xgb_model, "xgb.Booster")) {
-    shap_contrib <- predict(xgb_model, as.matrix(X_train), predcontrib  = TRUE)
-  } else if ("finalModel" %in% names(xgb_model) && inherits(xgb_model$finalModel, "xgb.Booster")) {
-    # caret model
-    shap_contrib <- predict(xgb_model$finalModel, as.matrix(X_train), predcontrib = TRUE)
+    shap_contrib <- predict(xgb_model, as.matrix(X_train), predcontrib = TRUE)
   } else {
     stop("Model class not supported for SHAP contributions.")
   }
 
+  shap_contrib <- select_contributions(shap_contrib, X_train, class_index, lightgbm)
+
   # Add colnames if not already there (required for LightGBM or older xgboost)
   if (is.null(colnames(shap_contrib))) {
-    colnames(shap_contrib) <- c(colnames(X_train), "(Intercept)")
+    features <- colnames(X_train)
+    if (is.null(features)) features <- paste0("V", seq_len(ncol(X_train)))
+    colnames(shap_contrib) <- c(features, "(Intercept)")
   }
 
   shap_contrib <- as.data.table(shap_contrib)
@@ -82,8 +92,13 @@ shap.values <- function(xgb_model,
 #'
 #' Produces a data.table with 6 columns: ID (observation identifier), variable
 #' (feature name), value (SHAP value), rfvalue (raw feature value), stdfvalue
-#' (standardized feature value for coloring), and mean_value (mean absolute SHAP
+#' (raw feature value rescaled for coloring), and mean_value (mean absolute SHAP
 #' value per feature). See \code{\link{shap_long_iris}} for an example.
+#'
+#' Within each feature, \code{stdfvalue} is the raw value minus the observed
+#' minimum, divided by the observed range. Values run from 0 to 1. Missing
+#' values stay missing, and scaling is undefined for a constant feature.
+#' This field controls plot color and does not measure SHAP uncertainty.
 #'
 #' The ID variable (\code{1:nrow(shap_contrib)}) is added to track each
 #' observation before converting to long format.
@@ -94,6 +109,10 @@ shap.values <- function(xgb_model,
 #' @param X_train the predictor matrix used to calculate SHAP values (required)
 #' @param top_n number of top features to include, ranked by mean|SHAP| (default: all)
 #' @param var_cat optional: name of a categorical variable for grouped/faceted plots
+#' @inheritParams shap.values
+#' @details Use \code{class_index} with \code{xgb_model}. When providing
+#'   \code{shap_contrib}, supply scores for one class without the baseline
+#'   and omit \code{class_index}.
 #'
 #' @import data.table
 #' @export shap.prep
@@ -107,20 +126,34 @@ shap.prep <- function(xgb_model = NULL,
                       shap_contrib = NULL, # optional to directly supply SHAP values
                       X_train,
                       top_n = NULL,
-                      var_cat = NULL
-                      ){
-  if (is.null(xgb_model) & is.null(shap_contrib)) stop("Please provide either `xgb_model` or `shap_contrib`")
-  if (!is.null(shap_contrib)){
-    if(paste0(dim(shap_contrib), collapse = " ") != paste0(dim(X_train), collapse = " ")) stop("supply correct shap_contrib, remove the baseline column (BIAS or (Intercept)).\n")
+                      var_cat = NULL,
+                      class_index = NULL) {
+  if (is.null(shap_contrib)) {
+    if (is.null(xgb_model)) stop("Please provide either `xgb_model` or `shap_contrib`")
+    shap <- shap.values(xgb_model, X_train, class_index = class_index)
+  } else {
+    if (!is.null(class_index)) {
+      stop("Use class_index with xgb_model, or provide scores for one class.")
+    }
+    if (!identical(dim(shap_contrib), dim(X_train))) {
+      stop("Supply one score per feature and row, without the baseline column.")
+    }
+    scores <- as.data.table(shap_contrib)
+    if (is.null(colnames(shap_contrib)) && !is.null(colnames(X_train))) {
+      setnames(scores, colnames(X_train))
+    }
+    importance <- colMeans(abs(scores))
+    shap <- list(
+      shap_score = scores,
+      mean_shap_score = importance[order(importance, decreasing = TRUE)]
+    )
   }
 
-  # prep long-data
-  shap <- if (is.null(shap_contrib)) shap.values(xgb_model, X_train) else list(
-      shap_score = shap_contrib,
-      mean_shap_score = colMeans(abs(shap_contrib))[order(colMeans(abs(shap_contrib)), decreasing = TRUE)]
-    )
-  std1 <- function(x){
-    return ((x - min(x, na.rm = TRUE))/(max(x, na.rm = TRUE) - min(x, na.rm = TRUE)))
+  std1 <- function(x) {
+    if (all(is.na(x))) return(rep(NA_real_, length(x)))
+    bounds <- range(x, na.rm = TRUE)
+    if (bounds[1] == bounds[2]) return(rep(NA_real_, length(x)))
+    (x - bounds[1]) / (bounds[2] - bounds[1])
   }
 
   # choose top n features
@@ -135,10 +168,10 @@ shap.prep <- function(xgb_model = NULL,
   # plotted accordingly.
   shap_score_sub <- setDT(shap$shap_score)[, names(shap$mean_shap_score)[1:top_n], with = FALSE]
   shap_score_sub[, ID:= .I]
-  # fv: feature values: the values in the original dataset
-  # fv_sub: subset of feature values
-  # since dayint is int, the package example will throw a warning here
-  fv_sub <- as.data.table(X_train)[, names(shap$mean_shap_score)[1:top_n], with = F]
+  # Align unnamed predictors before sorting by importance.
+  features <- as.data.table(X_train)
+  if (is.null(colnames(X_train))) setnames(features, names(shap$shap_score))
+  fv_sub <- features[, names(shap$mean_shap_score)[1:top_n], with = FALSE]
 
   if(is.null(var_cat)){
     # shap_score_sub contains the sample ID
@@ -172,25 +205,52 @@ shap.prep <- function(xgb_model = NULL,
 }
 
 
-#' Prepare the interaction SHAP values from predict.xgb.Booster
+#' Prepare SHAP interaction values for one XGBoost output
 #'
-#' This is a convenience wrapper for
-#' \code{predict(xgb_model, X_train, predinteraction = TRUE)}.
-#' See \code{xgboost::predict.xgb.Booster} for details.
-#' Note: This functionality is only available for XGBoost models, not LightGBM.
+#' Uses \code{type = "interaction"} with the high-level XGBoost interface
+#' and \code{predinteraction = TRUE} with an XGBoost booster. For a
+#' multiclass model, use the same \code{class_index} as in \code{shap.prep()}.
 #'
+#' @inheritParams shap.values
 #' @param xgb_model a xgboost model object
 #' @param X_train the dataset of predictors used for the xgboost model
 #'
 #' @import xgboost
 #' @import data.table
 #' @export shap.prep.interaction
-#' @return a 3-dimention array: #obs x #features x #features
+#' @return An array indexed by observation and two feature dimensions.
+#'   The final row and column of each interaction matrix include the baseline.
 #' @example R/example/example_interaction_plot.R
-shap.prep.interaction <- function(xgb_model, X_train){
+shap.prep.interaction <- function(xgb_model, X_train, class_index = NULL) {
   stopifnot(inherits(xgb_model, "xgb.Booster"))
-  shap_int <- predict(xgb_model, (X_train), predinteraction = TRUE)
-  return(shap_int)
+  if (inherits(xgb_model, "xgboost")) {
+    values <- predict(xgb_model, X_train, type = "interaction")
+  } else {
+    values <- predict(xgb_model, X_train, predinteraction = TRUE)
+  }
+
+  if (is.list(values)) {
+    values <- values[[output_index(length(values), class_index)]]
+  } else if (length(dim(values)) == 4L) {
+    index <- output_index(dim(values)[2L], class_index)
+    values <- values[, index, , , drop = FALSE]
+    axes <- dimnames(values)
+    dim(values) <- dim(values)[c(1L, 3L, 4L)]
+    if (!is.null(axes)) dimnames(values) <- axes[c(1L, 3L, 4L)]
+  } else {
+    output_index(1L, class_index)
+  }
+
+  if (length(dim(values)) != 3L || dim(values)[1L] != nrow(X_train)) {
+    stop("Expected an interaction matrix for each observation.")
+  }
+  if (is.null(dimnames(values)[[2L]])) {
+    features <- colnames(X_train)
+    if (is.null(features)) features <- paste0("V", seq_len(ncol(X_train)))
+    axes <- c(features, "(Intercept)")
+    dimnames(values) <- list(NULL, axes, axes)
+  }
+  values
 }
 
 # SHAP summary plot ----------------------------------------------------------
@@ -314,14 +374,17 @@ shap.plot.summary <- function(data_long,
 #' @param top_n how many predictors you want to show in the plot (ranked)
 #' @inheritParams shap.plot.summary
 #'
+#' @inheritParams shap.values
 #' @export shap.plot.summary.wrap1
 #'
 #' @example R/example/example_fit_summary.R
 #'
-shap.plot.summary.wrap1 <- function(model, X, top_n, dilute = FALSE){
+shap.plot.summary.wrap1 <- function(model, X, top_n, dilute = FALSE,
+                                    class_index = NULL) {
   if(missing(top_n)) top_n <- dim(X)[2]
   if(!top_n%in%c(1:dim(X)[2])) stop('supply correct top_n')
-  shap_long <- shap.prep(xgb_model = model, X_train = X, top_n = top_n)
+  shap_long <- shap.prep(xgb_model = model, X_train = X, top_n = top_n,
+                         class_index = class_index)
   shap.plot.summary(data_long = shap_long, dilute = dilute)
 }
 
@@ -385,37 +448,31 @@ shap.importance <- function(data_long, names_only = FALSE, top_n = Inf) {
 
 #' Modify labels for features under plotting
 #'
-#' `label.feature` helps to modify labels. If a list is created in the global
-#' environment named **new_labels** (\code{!is.null(new_labels}), the plots will
-#' use that list to replace default list of labels
-#' \code{\link{labels_within_package}}.
+#' A named list called \code{new_labels} in the global environment overrides
+#' \code{\link{labels_within_package}}. Unmapped features keep their names.
 #'
-#' @param x variable names
-#'
-#' @return a character, e.g. "date", "Time Trend", etc.
-#'
-label.feature <- function(x){
-  # a saved list of some feature names that I am using
-  labs <- SHAPforxgboost::labels_within_package
-  # but if you supply your own `new_labels`, it will print your feature names
-  # must provide a list.
-  if (!is.null(new_labels)) {
-    if(!is.list(new_labels)) {
-      message("new_labels should be a list, for example,`list(var0 = 'VariableA')`.\n")
-      }  else {
-      message("Plot will use your user-defined labels.\n")
-      labs = new_labels
-      }
+#' @param x Feature names.
+#' @param new_labels Optional named list of replacement labels.
+#' @return A vector of plot labels.
+label.feature <- function(x, new_labels = get0("new_labels", envir = .GlobalEnv,
+                                               inherits = FALSE)) {
+  if (!is.null(new_labels) && !is.list(new_labels)) {
+    message("new_labels should be a named list, e.g. list(var0 = 'Variable A').")
+    new_labels <- NULL
   }
-  out <- rep(NA, length(x))
-  for (i in 1:length(x)){
-    if (is.null(labs[[ x[i] ]])){
-      out[i] <- x[i]
-    }else{
-      out[i] <- labs[[ x[i] ]]
-    }
+  if (is.null(new_labels)) {
+    # The dataset is accessible via data() even in a non-lazy installation.
+    # Load it locally so plotting never creates objects in the user's workspace.
+    utils::data("labels_within_package", package = "SHAPforxgboost",
+                envir = environment())
+    new_labels <- labels_within_package
   }
-  return(out)
+  out <- as.character(x)
+  for (i in seq_along(out)) {
+    label <- new_labels[[out[i]]]
+    if (!is.null(label)) out[i] <- label
+  }
+  out
 }
 
 
@@ -604,6 +661,12 @@ shap.plot.dependence <- function(
 #'   \item Assigns group labels for faceted plots
 #' }
 #'
+#' Clustering uses scaled SHAP values only. The tracking column \code{ID}
+#' is preserved in the result. Group labels and row order may differ from
+#' versions through 0.2.0. Match observations using \code{ID} within the
+#' same input. When all profiles are identical, every distance is zero and
+#' the requested groups reflect tie breaking.
+#'
 #' @param shap_contrib shap_contrib is the SHAP value data returned from
 #'   predict, here an ID variable is added for each observation in
 #'   the `shap_contrib` dataset for better tracking, it is created in the
@@ -657,10 +720,17 @@ shap.prep.stack.data <- function(
 
   # sort by cluster (exclude internal tracking ID from clustering features)
   shap_cols <- setdiff(names(shapobs), "ID")
-  clusters <- hclust(
-    dist(scale(shapobs[, shap_cols, with = FALSE])),
-    method = cluster_method
-  )
+  scaled <- scale(shapobs[, shap_cols, with = FALSE])
+  # Constant columns have no contrast. Dividing by their zero standard
+  # deviation would leave no usable distances for an intercept-only model.
+  constant <- attr(scaled, "scaled:scale") == 0
+  if (any(constant)) {
+    scaled[, constant] <- 0
+    if (all(constant)) {
+      message("All SHAP profiles are identical. Groups reflect tied distances.")
+    }
+  }
+  clusters <- hclust(dist(scaled), method = cluster_method)
   # re-arrange the rows accroding to dendrogram
   shapobs$group <- cutree(clusters, n_groups)
   shapobs <- shapobs[, clusterid:= clusters$order][rank(clusterid),]

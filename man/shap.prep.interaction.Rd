@@ -2,23 +2,26 @@
 % Please edit documentation in R/SHAP_funcs.R
 \name{shap.prep.interaction}
 \alias{shap.prep.interaction}
-\title{Prepare the interaction SHAP values from predict.xgb.Booster}
+\title{Prepare SHAP interaction values for one XGBoost output}
 \usage{
-shap.prep.interaction(xgb_model, X_train)
+shap.prep.interaction(xgb_model, X_train, class_index = NULL)
 }
 \arguments{
 \item{xgb_model}{a xgboost model object}
 
 \item{X_train}{the dataset of predictors used for the xgboost model}
+
+\item{class_index}{One-based output position for multiclass models.
+Required for multiple outputs. Leave as \code{NULL} for a single output.}
 }
 \value{
-a 3-dimention array: #obs x #features x #features
+An array indexed by observation and two feature dimensions.
+The final row and column of each interaction matrix include the baseline.
 }
 \description{
-This is a convenience wrapper for
-\code{predict(xgb_model, X_train, predinteraction = TRUE)}.
-See \code{xgboost::predict.xgb.Booster} for details.
-Note: This functionality is only available for XGBoost models, not LightGBM.
+Uses \code{type = "interaction"} with the high-level XGBoost interface
+and \code{predinteraction = TRUE} with an XGBoost booster. For a
+multiclass model, use the same \code{class_index} as in \code{shap.prep()}.
 }
 \examples{
 # Example: SHAP interaction plots

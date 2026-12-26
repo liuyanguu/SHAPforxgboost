@@ -9,7 +9,8 @@ shap.prep(
   shap_contrib = NULL,
   X_train,
   top_n = NULL,
-  var_cat = NULL
+  var_cat = NULL,
+  class_index = NULL
 )
 }
 \arguments{
@@ -23,6 +24,9 @@ If supplied, will use these values instead of computing from \code{xgb_model}}
 \item{top_n}{number of top features to include, ranked by mean|SHAP| (default: all)}
 
 \item{var_cat}{optional: name of a categorical variable for grouped/faceted plots}
+
+\item{class_index}{One-based output position for multiclass models.
+Required for multiple outputs. Leave as \code{NULL} for a single output.}
 }
 \value{
 a long-format data.table, named as \code{shap_long}
@@ -30,12 +34,21 @@ a long-format data.table, named as \code{shap_long}
 \description{
 Produces a data.table with 6 columns: ID (observation identifier), variable
 (feature name), value (SHAP value), rfvalue (raw feature value), stdfvalue
-(standardized feature value for coloring), and mean_value (mean absolute SHAP
+(raw feature value rescaled for coloring), and mean_value (mean absolute SHAP
 value per feature). See \code{\link{shap_long_iris}} for an example.
 }
 \details{
+Within each feature, \code{stdfvalue} is the raw value minus the observed
+minimum, divided by the observed range. Values run from 0 to 1. Missing
+values stay missing, and scaling is undefined for a constant feature.
+This field controls plot color and does not measure SHAP uncertainty.
+
 The ID variable (\code{1:nrow(shap_contrib)}) is added to track each
 observation before converting to long format.
+
+Use \code{class_index} with \code{xgb_model}. When providing
+\code{shap_contrib}, supply scores for one class without the baseline
+and omit \code{class_index}.
 }
 \examples{
 # Example: Basic workflow for SHAP summary plot

@@ -1,3 +1,15 @@
+# SHAPforxgboost 0.3.0
+
+* Exclude tracking IDs from force plot clustering (#31, PR #43, Mark Colley).
+  The returned ID and existing arguments are unchanged. Cluster membership,
+  group numbers and row order may change. Identical profiles are treated as ties.
+* Select a multiclass output with `class_index` in `shap.values()`,
+  `shap.prep()`, `shap.plot.summary.wrap1()` and `shap.prep.interaction()` (#35).
+* Request contributions and interactions through the high-level XGBoost 3.x
+  prediction interface. Preserve the booster interface for `xgb.train()`.
+* Explain binary logistic margins (#36) and how `stdfvalue` sets plot colors (#40).
+* Load default feature labels locally, including in non-lazy installations (#42).
+
 # SHAPforxgboost 0.2.0
 * 12/12/2025 Update to support xgboost 1.7.0 and above.
 

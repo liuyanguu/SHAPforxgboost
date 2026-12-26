@@ -16,7 +16,8 @@ Please refer to this blog as the vignette: more examples and discussion on SHAP 
 
 ## Installation
 
-Please install from CRAN or Github:
+Install the published version from CRAN or the current version from GitHub.
+For multiclass examples below, use version 0.3.0 or later.
 
 ```r
 install.packages("SHAPforxgboost")
@@ -34,7 +35,7 @@ devtools::install_github("liuyanguu/SHAPforxgboost")
 # run the model with built-in data, these codes can run directly if package installed  
 library("SHAPforxgboost")
 y_var <-  "diffcwv"
-dataX <- as.matrix(dataXY_df[,-..y_var])
+dataX <- as.matrix(dataXY_df[, setdiff(names(dataXY_df), y_var), with = FALSE])
 
 # hyperparameter tuning results
 params <- list(objective = "reg:squarederror",  # For regression
@@ -48,8 +49,6 @@ dtrain <- xgboost::xgb.DMatrix(
   data = dataX,
   label = dataXY_df[[y_var]]
 )
-
-watch <- list(train = dtrain)
 
 mod <- xgboost::xgb.train(
   params = params,
@@ -128,7 +127,7 @@ This example will take very long, don't run it, try a small dataset or check the
 # prepare the data using either: 
 # notice: this step is slow since it calculates all the combinations of features. 
 # It may take very long on personal laptop.
-shap_int <- shap.prep.interaction(xgb_mod = mod, X_train = dataX)
+shap_int <- shap.prep.interaction(xgb_model = mod, X_train = dataX)
 # it is the same as:
 shap_int <- predict(mod, dataX, predinteraction = TRUE)
 
@@ -171,17 +170,48 @@ shap.plot.force_plot_bygroup(plot_data)
 
 **SHAP values**
 
-`SHAPforxgboost` plots the SHAP values returned by the `predict` function. The `shap.values` function obtains SHAP values using:
+For boosters fitted with `xgb.train()`, the package requests SHAP values
+with `predcontrib = TRUE`. For models fitted with the high-level
+`xgboost()` interface in XGBoost 3.x, it uses `type = "contrib"`.
+The corresponding interaction requests use `predinteraction = TRUE`
+and `type = "interaction"`.
+
+**Multiclass models**
+
+Choose one class per call, starting at 1 in prediction order. For XGBoost
+3.x, this example explains the second species in the iris data.
 
 ```r
-predict(object = xgb_model, newdata = X_train, predcontrib = TRUE)
+library(SHAPforxgboost)
+X <- as.matrix(iris[, 1:4])
+model <- xgboost::xgboost(x = X, y = iris$Species, nrounds = 5, nthreads = 1)
+long <- shap.prep(model, X_train = X, class_index = 2L)
+shap.plot.summary(long)
+pairs <- shap.prep.interaction(model, X, class_index = 2L)
+shap.plot.dependence(long, x = "Petal.Length", y = "Petal.Width", data_int = pairs)
 ```
 
-If you are using 'XGBoost', see `?xgboost::predict.xgb.Booster` for more details. If you are new to SHAP plot, it may be a good idea to try the examples in the default SHAP plotting function in the 'XGBoost' package first:
+SHAP values plus the baseline recover the selected class's raw score.
+For binary logistic models, omit `class_index`. To identify which event
+the model explains, compare the probability below with your workflow's
+named class probabilities for the same rows.
 
 ```r
-?xgboost::xgb.plot.shap
+# Given a fitted binary logistic booster and its predictor matrix
+s <- shap.values(booster, X)
+p <- plogis(rowSums(s$shap_score) + s$BIAS0[[1]])
 ```
+
+In summary plots, `stdfvalue` is the raw feature value scaled to the
+feature's observed range for coloring. It does not measure uncertainty.
+
+**Force plot compatibility**
+
+Since 0.3.0, `shap.prep.stack.data()` clusters on SHAP values alone.
+The tracking column `ID` remains in the output. Group membership, group
+numbers and plotting order can change. When comparing runs with the same
+input rows in the same order, match observations by `ID`. Save an old
+grouping if you need to reproduce a previously published plot.
 
 **Cross-validation**
 
@@ -191,24 +221,7 @@ As an example of feature selection using SHAP values: if uses 5-fold cross-valid
 
 ## Citation
 
-The citation could be seen obtained using `citation("SHAPforxgboost")`
-
-```r
-To cite package ‘SHAPforxgboost’ in publications use:
-
-  Yang Liu and Allan Just (2020). SHAPforxgboost: SHAP Plots for 'XGBoost'. R package version 0.1.0.
-  https://github.com/liuyanguu/SHAPforxgboost/
-
-A BibTeX entry for LaTeX users is
-
-  @Manual{,
-    title = {SHAPforxgboost: SHAP Plots for 'XGBoost'},
-    author = {Yang Liu and Allan Just},
-    year = {2020},
-    note = {R package version 0.1.0},
-    url = {https://github.com/liuyanguu/SHAPforxgboost/},
-  }
-```
+Run `citation("SHAPforxgboost")` for the citation for your installed version.
 
 ## Reference
 

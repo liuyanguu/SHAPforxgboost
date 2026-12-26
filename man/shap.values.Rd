@@ -4,7 +4,7 @@
 \alias{shap.values}
 \title{Get SHAP scores from a trained XGBoost or LightGBM model}
 \usage{
-shap.values(xgb_model, X_train)
+shap.values(xgb_model, X_train, class_index = NULL)
 }
 \arguments{
 \item{xgb_model}{an XGBoost or LightGBM model object}
@@ -13,22 +13,28 @@ shap.values(xgb_model, X_train)
 prediction. It should be a matrix. Notice that coercing the matrix to a
 dense matrix by using \code{as.matrix} might lead to wrong behaviors in some
 cases. See discussion in issues on this topic.}
+
+\item{class_index}{One-based output position for multiclass models.
+Required for multiple outputs. Leave as \code{NULL} for a single output.}
 }
 \value{
 a list of three elements:
 \item{shap_score}{A data.table of SHAP values (without the baseline column)}
 \item{mean_shap_score}{Ranked features by mean absolute SHAP value}
-\item{BIAS0}{The baseline/intercept value (from the '(Intercept)' column in xgboost 3.x)}
+\item{BIAS0}{The selected output's baseline as a one-cell data.table.}
 }
 \description{
-\code{shap.values} returns a list of three objects from XGBoost or LightGBM
-model: 1. a dataset (data.table) of SHAP scores. It has the same dimension as
-the X_train); 2. the ranked variable vector by each variable's mean absolute
-SHAP value, it ranks the predictors by their importance in the model; and 3.
-The baseline value (intercept), which is stored in the last column of the
-SHAP contribution matrix (named "BIAS" in older xgboost versions or
-"(Intercept)" in newer versions). The rowsum of SHAP values including the
-baseline would equal to the predicted value (y_hat) generally speaking.
+Returns feature contributions, mean absolute contributions and a baseline
+for one model output. Add the baseline to each row sum to recover the raw
+model margin. For binary logistic models this is the log-odds of the
+encoded event. To identify that event, compare \code{plogis()} of the
+reconstructed margin with the named class probabilities from your workflow.
+}
+\details{
+For multiclass models, select one class per call in prediction order.
+For example, \code{shap.values(fit, X, class_index = 2L)} explains the
+second class's raw score. Class indices start at one, even if training
+labels start at zero.
 }
 \examples{
 # Example: Basic workflow for SHAP summary plot
