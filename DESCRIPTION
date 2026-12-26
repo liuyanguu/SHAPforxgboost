@@ -14,7 +14,8 @@ Description: Aid in visual data investigations
  It provides summary plot, dependence plot, interaction plot, and force plot and relies on
  the SHAP implementation provided by 'XGBoost' and 'LightGBM'.
 License: MIT + file LICENSE
-URL: https://github.com/liuyanguu/SHAPforxgboost
+URL: https://github.com/liuyanguu/SHAPforxgboost,
+    https://liuyanguu.github.io/SHAPforxgboost/
 BugReports: https://github.com/liuyanguu/SHAPforxgboost/issues
 Encoding: UTF-8
 LazyData: true
